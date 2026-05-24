@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 大模型选型指南 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Noto Sans SC', 'Inter', sans-serif; background: #f6f8fa; color: #1a1a2e; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #f0f0f0; }
+  ::-webkit-scrollbar-thumb { background: #c0c0c0; border-radius: 3px; }
+  .badge-international { background: #e8f4fd; color: #1a6fb5; }
+  .badge-chinese { background: #fef3e2; color: #c0761a; }
+  .badge-llm { background: #eef2ff; color: #4f46e5; }
+  .badge-creative { background: #fce7f3; color: #be185d; }
+  .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 1.6; }
+  .tag-blue { background: #eef2ff; color: #4f46e5; }
+  .tag-green { background: #ecfdf5; color: #059669; }
+  .tag-amber { background: #fffbeb; color: #d97706; }
+  .tag-purple { background: #f5f3ff; color: #7c3aed; }
+  .tag-red { background: #fef2f2; color: #dc2626; }
+  .tag-teal { background: #f0fdfa; color: #0d9488; }
+  .tag-pink { background: #fdf2f8; color: #db2777; }
+  .tag-gray { background: #f3f4f6; color: #6b7280; }
+  .tag-rose { background: #fff1f2; color: #e11d48; }
+  .tag-sky { background: #f0f9ff; color: #0284c7; }
+  .animate-in { animation: fadeIn 0.4s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .glass { background: rgba(255,255,255,0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .btn { cursor: pointer; border: none; font-family: inherit; transition: all 0.2s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .card-hover { transition: all 0.25s ease; }
+  .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.08); }
+  .compare-btn { transition: all 0.2s; }
+  .compare-btn.active { background: #4f46e5; color: white; border-color: #4f46e5; }
+  .selected-ring { box-shadow: 0 0 0 2px #4f46e5, 0 4px 12px rgba(79,70,229,0.15); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: #9ca3af; }
+  .star { color: #f59e0b; }
+  .gradient-text { background: linear-gradient(135deg, #4f46e5, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .tab-btn { transition: all 0.2s; }
+  .tab-btn.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+  .tab-btn.active svg { stroke: #4f46e5; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useCallback } = React;
+
+// ===== LLM DATA =====
+const LLM_MODELS = [
+  {
+    id: 'gpt-5', name: 'GPT-5.4 Pro', vendor: 'OpenAI', region: 'international',
+    category: '旗舰', type: 'llm',
+    description: 'OpenAI 最新旗舰推理模型，顶级综合智能和研究级推理能力',
+    pricing: 'Plus $20/月, Pro $100/月\nAPI: 输入 $2.50, 输出 $20.00/M tokens',
+    inputPrice: 2.50, outputPrice: 20.00,
+    contextWindow: '196K', maxOutput: '128K',
+    strengths: ['复杂推理', '创意写作', '多模态', '深度研究', '代码生成'],
+    useCases: ['学术研究', '复杂分析', '创意内容', '通用助手'],
+    bestFor: '需要顶级通用智能的研究和复杂分析场景',
+    tags: { reasoning: 5, coding: 5, creative: 5, chinese: 4, longContext: 4, cost: 2 }
+  },
+  {
+    id: 'gpt-53', name: 'GPT-5.3 Instant', vendor: 'OpenAI', region: 'international',
+    category: '快速', type: 'llm',
+    description: 'GPT-5 快速响应版，兼顾速度与质量的日常主力模型',
+    pricing: 'Plus $20/月 无限使用\nAPI: 按量计费',
+    inputPrice: 1.25, outputPrice: 10.00,
+    contextWindow: '128K', maxOutput: '64K',
+    strengths: ['快速响应', '日常推理', '写作', '数据分析', '图像理解'],
+    useCases: ['日常对话', '快速写作', '轻量分析', '客户服务'],
+    bestFor: '日常高频使用，追求响应速度与质量平衡',
+    tags: { reasoning: 4, coding: 4, creative: 5, chinese: 4, longContext: 3, cost: 3 }
+  },
+  {
+    id: 'claude-opus', name: 'Claude Opus 4.7', vendor: 'Anthropic', region: 'international',
+    category: '旗舰', type: 'llm',
+    description: 'Anthropic 最新旗舰，在编程、推理和长文本方面表现顶尖',
+    pricing: 'Pro $20/月, Max $100~$200/月\nAPI: 输入 $5, 输出 $25/M tokens',
+    inputPrice: 5.00, outputPrice: 25.00,
+    contextWindow: '1M', maxOutput: '128K (Batch: 300K)',
+    strengths: ['编程能力', '长上下文', '深度推理', '安全性', 'Agent'],
+    useCases: ['软件开发', '代码审查', '长文档分析', '复杂推理', '安全关键场景'],
+    bestFor: '编程开发和企业级长文本处理，安全要求高的场景',
+    tags: { reasoning: 5, coding: 5, creative: 4, chinese: 3, longContext: 5, cost: 2 }
+  },
+  {
+    id: 'claude-sonnet', name: 'Claude Sonnet 4.6', vendor: 'Anthropic', region: 'international',
+    category: '中端', type: 'llm',
+    description: '"接近 Opus 的智能" 的性价比之选，支持 100 万 token 上下文',
+    pricing: '免费可用\nAPI: 输入 $3, 输出 $15/M tokens\nBatch: 5折',
+    inputPrice: 3.00, outputPrice: 15.00,
+    contextWindow: '1M', maxOutput: '64K',
+    strengths: ['高性价比', '长上下文', 'Agent/MCP', '工具调用', 'Computer Use'],
+    useCases: ['日常编程', '内容创作', '文档处理', 'Agent 开发'],
+    bestFor: '追求性能与成本平衡的日常开发工作',
+    tags: { reasoning: 4, coding: 5, creative: 4, chinese: 3, longContext: 5, cost: 3 }
+  },
+  {
+    id: 'gemini-pro', name: 'Gemini 2.5 Pro', vendor: 'Google', region: 'international',
+    category: '旗舰', type: 'llm',
+    description: 'Google 旗舰，百万级上下文窗口，深度集成 Google 生态',
+    pricing: 'AI Pro $19.99/月, Ultra $49.99/月\nAPI: 输入 $1.25, 输出 $10/M tokens',
+    inputPrice: 1.25, outputPrice: 10.00,
+    contextWindow: '1M', maxOutput: '66K',
+    strengths: ['Google 生态', '多模态(视频)', '长上下文', '代码执行', '性价比'],
+    useCases: ['长文档分析', '视频理解', '数据科学', 'Workspace 集成'],
+    bestFor: '需要 Google 生态集成和多模态(视频)分析的场景',
+    tags: { reasoning: 4, coding: 4, creative: 4, chinese: 3, longContext: 5, cost: 4 }
+  },
+  {
+    id: 'gemini-31', name: 'Gemini 3.1 Pro', vendor: 'Google', region: 'international',
+    category: '旗舰', type: 'llm',
+    description: 'Google 2026 最新旗舰，全面超越 2.5 Pro 的新一代模型',
+    pricing: 'API: 输入 $2, 输出 $12/M tokens',
+    inputPrice: 2.00, outputPrice: 12.00,
+    contextWindow: '2M', maxOutput: '128K',
+    strengths: ['最新旗舰', '超长上下文', 'SWE-bench 85%', '多模态', '代码执行'],
+    useCases: ['复杂编程', '超长文档', '多模态分析', '高精度推理'],
+    bestFor: '需要 Google 最新技术能力的复杂任务',
+    tags: { reasoning: 5, coding: 5, creative: 4, chinese: 3, longContext: 5, cost: 3 }
+  },
+  {
+    id: 'deepseek-v4', name: 'DeepSeek V4 Pro', vendor: 'DeepSeek', region: 'chinese',
+    category: '旗舰', type: 'llm',
+    description: '国产开源新旗舰，百万上下文，极致性价比，逼近 GPT-5 水平',
+    pricing: 'API: ~$0.28/$0.50 per M tokens (RMB计价)\n开源免费自部署',
+    inputPrice: 0.28, outputPrice: 0.50,
+    contextWindow: '1M', maxOutput: '128K',
+    strengths: ['极致性价比', '百万上下文', '开源 MIT', '数学推理', '代码能力'],
+    useCases: ['代码开发', '数学推理', '学术分析', '高并发API', '私有化部署'],
+    bestFor: '追求极致性价比，需要开源私有化部署的场景',
+    tags: { reasoning: 5, coding: 5, creative: 4, chinese: 4, longContext: 5, cost: 5 }
+  },
+  {
+    id: 'deepseek-r1', name: 'DeepSeek R1/R2', vendor: 'DeepSeek', region: 'chinese',
+    category: '推理', type: 'llm',
+    description: '专注于深度推理的模型，数学和逻辑能力极强，价格远低于 OpenAI o 系列',
+    pricing: 'API: ~$0.55/$2.19 per M tokens\n免费 Chat 无限使用',
+    inputPrice: 0.55, outputPrice: 2.19,
+    contextWindow: '128K', maxOutput: '32K',
+    strengths: ['数学推理', '逻辑分析', 'Chain-of-Thought', '极低成本', '开源'],
+    useCases: ['数学问题', '科学计算', '复杂推理', '代码分析', '学术研究'],
+    bestFor: '需要深度推理链的数学、逻辑、科学计算场景',
+    tags: { reasoning: 5, coding: 4, creative: 3, chinese: 3, longContext: 3, cost: 5 }
+  },
+  {
+    id: 'qwen', name: '通义千问 Qwen3.6', vendor: '阿里云', region: 'chinese',
+    category: '旗舰', type: 'llm',
+    description: '阿里云旗舰，综合能力国产最强，开源生态领先，多模态全面',
+    pricing: 'Plus API: ~¥2/¥3 per M tokens\n个人版免费\n开源 Apache 2.0',
+    inputPrice: 0.28, outputPrice: 0.42,
+    contextWindow: '1M', maxOutput: '128K',
+    strengths: ['综合能力强', '开源 Apache 2.0', '多模态', '中文出色', '代码优秀'],
+    useCases: ['中文创作', '前端开发', '数据分析', '企业知识库', '电商物流'],
+    bestFor: '追求综合实力均衡，需要开源和中文友好场景的首选',
+    tags: { reasoning: 4, coding: 5, creative: 5, chinese: 5, longContext: 4, cost: 4 }
+  },
+  {
+    id: 'glm', name: '智谱 GLM-5.1', vendor: '智谱AI', region: 'chinese',
+    category: '旗舰', type: 'llm',
+    description: '清华系旗舰，企业级 Agent 能力最强，100% 国产算力训练',
+    pricing: 'API: 输入 ¥3, 输出 ¥9/M tokens\n开源 MIT 可自部署',
+    inputPrice: 0.42, outputPrice: 1.25,
+    contextWindow: '128K', maxOutput: '32K',
+    strengths: ['Agent 稳定性', '国产算力适配', '企业级工程', 'MIT 开源', 'GUI 自动化'],
+    useCases: ['企业 Agent 开发', '代码审查', '国产化部署', '设计稿转代码'],
+    bestFor: '企业级 Agent 和国产算力私有化部署的最佳选择',
+    tags: { reasoning: 4, coding: 5, creative: 4, chinese: 4, longContext: 3, cost: 3 }
+  },
+  {
+    id: 'kimi', name: 'Kimi K2.6', vendor: '月之暗面', region: 'chinese',
+    category: '旗舰', type: 'llm',
+    description: '长文本之王，200 万字上下文全球最长，数学推理巅峰',
+    pricing: 'API: 输入 ¥5, 输出 ¥25/M tokens\n免费额度充足',
+    inputPrice: 0.70, outputPrice: 3.50,
+    contextWindow: '2M+', maxOutput: '128K',
+    strengths: ['超长上下文', '数学推理', 'Agent 集群', '文档分析', '逻辑严谨'],
+    useCases: ['超长文档分析', '法律合同', '金融研报', '科研论文', '数学建模'],
+    bestFor: '处理超长文档和复杂数学推理的绝对王者',
+    tags: { reasoning: 5, coding: 4, creative: 3, chinese: 4, longContext: 5, cost: 2 }
+  },
+  {
+    id: 'doubao', name: '豆包 Seed 2.0', vendor: '字节跳动', region: 'chinese',
+    category: '旗舰', type: 'llm',
+    description: '国民级 AI，语音交互最自然，C 端体验最佳，免费额度最多',
+    pricing: '个人完全免费\nPro API: 输入 ¥3, 输出 ¥6/M tokens',
+    inputPrice: 0.42, outputPrice: 0.83,
+    contextWindow: '128K', maxOutput: '32K',
+    strengths: ['语音交互', 'C 端体验', '响应速度', '中文理解', '视频理解'],
+    useCases: ['日常聊天', '轻办公', '短视频创作', '语音助手', '教育陪伴'],
+    bestFor: '普通用户日常使用的最佳 AI 助手，语音交互场景首选',
+    tags: { reasoning: 3, coding: 3, creative: 4, chinese: 5, longContext: 3, cost: 5 }
+  },
+  {
+    id: 'ernie', name: '文心一言 ERNIE 6.0', vendor: '百度', region: 'chinese',
+    category: '旗舰', type: 'llm',
+    description: '中文理解最精准的模型，政企合规最成熟，知识图谱最全',
+    pricing: 'API: 输入 ¥5, 输出 ¥15/M tokens\n5万 Token/月永久免费',
+    inputPrice: 0.70, outputPrice: 2.08,
+    contextWindow: '128K', maxOutput: '16K',
+    strengths: ['中文第一', '政企合规', '知识图谱', '百度生态', '工业视觉'],
+    useCases: ['政务公文', '金融合规', '知识问答', '中文创作', '工业检测'],
+    bestFor: '政务、金融等强合规行业的首选',
+    tags: { reasoning: 4, coding: 4, creative: 5, chinese: 5, longContext: 3, cost: 2 }
+  },
+  {
+    id: 'llama4', name: 'Llama 4 Maverick', vendor: 'Meta', region: 'international',
+    category: '开源', type: 'llm',
+    description: 'Meta 最新开源 MoE 模型，支持百万上下文，多模态原生',
+    pricing: '开源免费自部署\nAPI(Groq): 输入 $0.50, 输出 $0.77/M',
+    inputPrice: 0.50, outputPrice: 0.77,
+    contextWindow: '1M', maxOutput: '32K',
+    strengths: ['开源权重', 'MoE 架构', '多模态', '长上下文', '自部署'],
+    useCases: ['自托管部署', '学术研究', '多模态应用', '定制微调'],
+    bestFor: '需要完全掌控模型的开源自部署场景',
+    tags: { reasoning: 4, coding: 3, creative: 3, chinese: 2, longContext: 5, cost: 5 }
+  },
+  {
+    id: 'mistral', name: 'Mistral Medium 3.5', vendor: 'Mistral AI', region: 'international',
+    category: '中端', type: 'llm',
+    description: '欧洲 AI 代表，融合推理、编程、指令跟随的 128B 稠密模型',
+    pricing: 'API: 输入 $1.50, 输出 $7.50/M tokens\n开源权重可自部署',
+    inputPrice: 1.50, outputPrice: 7.50,
+    contextWindow: '256K', maxOutput: '32K',
+    strengths: ['多语言', '数据主权', '自部署', 'Agent', '欧盟合规'],
+    useCases: ['欧洲数据合规', '多语言应用', 'Agent 开发', '自托管'],
+    bestFor: '需要在欧洲合规环境下部署的首选模型',
+    tags: { reasoning: 4, coding: 4, creative: 3, chinese: 2, longContext: 4, cost: 4 }
+  }
+];
+
+// ===== CREATIVE AI DATA =====
+const CREATIVE_MODELS = [
+  {
+    id: 'jimeng', name: '即梦 AI (Jimeng)', vendor: '字节跳动', region: 'chinese',
+    category: '视频生成', type: 'creative',
+    description: '字节跳动旗舰 AI 创作平台，Seedance 2.0 被誉为"地表最强视频生成模型"',
+    pricing: '基础 $9.6/月, 标准 $27.6/月, 高级 $69/月\nAPI: ~1元/秒',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '15秒/次', maxOutput: '4K',
+    strengths: ['Seedance 2.0', '电影级画质', '多模态输入', '音画同步', '多镜头叙事'],
+    useCases: ['AI 视频生成', '动画制作', '短视频创作', '广告创意', '微短剧'],
+    bestFor: '追求顶级 AI 视频画质和电影级创作效果的专业创作者',
+    tags: { imageGen: 5, videoGen: 5, audioGen: 4, easeUse: 3, chinese: 5, cost: 3 },
+    mediaType: '视频 > 图像 > 音频'
+  },
+  {
+    id: 'kling', name: '可灵 AI (Kling 3.0)', vendor: '快手', region: 'chinese',
+    category: '视频生成', type: 'creative',
+    description: '快手旗舰视频生成模型，全球首创"主体参考"技术，累计 6000 万用户',
+    pricing: '标准 $8/月起\n企业版定制',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '15秒/次', maxOutput: '4K',
+    strengths: ['主体参考技术', '智能分镜', '原生音画同步', '运动控制', 'O1多模态'],
+    useCases: ['专业视频创作', '影视级制作', '广告片', '社交媒体内容', '品牌营销'],
+    bestFor: '需要角色一致性和专业影视级 AI 视频制作的内容创作者',
+    tags: { imageGen: 4, videoGen: 5, audioGen: 5, easeUse: 4, chinese: 5, cost: 4 },
+    mediaType: '视频 > 图像 > 音频'
+  },
+  {
+    id: 'artlist', name: 'Artlist', vendor: 'Artlist (以色列)', region: 'international',
+    category: '全流程创作', type: 'creative',
+    description: '一站式 AI 创意生态系统，整合视频/图像/音乐/配音生成 + 90万+免版税素材库',
+    pricing: 'Starter $11.99/月, Pro $89.99/月\nMax $50.66/月',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '多模型集成', maxOutput: '4K',
+    strengths: ['版权安全', '全流程覆盖', '多模型集成', '专业音乐库', '商业授权'],
+    useCases: ['视频全流程制作', '商业广告', '音乐配音', '品牌内容', '社交媒体'],
+    bestFor: '需要一站式正版授权素材 + AI 生成工具的商业视频创作者',
+    tags: { imageGen: 4, videoGen: 4, audioGen: 5, easeUse: 4, chinese: 2, cost: 3 },
+    mediaType: '全流程（视频+图像+音乐+配音）'
+  },
+  {
+    id: 'sora', name: 'Sora 2', vendor: 'OpenAI', region: 'international',
+    category: '视频生成', type: 'creative',
+    description: 'OpenAI 视频生成模型，将于 2026年9月停服，但技术影响力巨大',
+    pricing: 'Plus $20/月 (1000积分)\nPro $200/月 (10000积分)\n⚠️ 2026年9月停服',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '15-25秒/次', maxOutput: '1080p',
+    strengths: ['物理精度', '迪士尼合作', '多镜头', '音画同步', '角色客串'],
+    useCases: ['影视级视频', '品牌广告', '创意短片', '故事板', '概念验证'],
+    bestFor: '虽将停服，但其技术路线影响了整个 AI 视频行业',
+    tags: { imageGen: 3, videoGen: 5, audioGen: 4, easeUse: 3, chinese: 2, cost: 2 },
+    mediaType: '视频',
+    discontinued: true
+  },
+  {
+    id: 'runway', name: 'Runway Gen-4.5', vendor: 'Runway (美国)', region: 'international',
+    category: '视频生成', type: 'creative',
+    description: '专业级 AI 视频编辑平台，Gen-4.5 模型增强运动质量和原生音频',
+    pricing: '免费 (125积分)\n标准 $15/月, Pro $35/月, 无限 $95/月',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '10秒/次', maxOutput: '1080p',
+    strengths: ['专业编辑工具', '绿幕/抠像', '运动笔刷', '原生音频', '多模型集成'],
+    useCases: ['视频编辑', '特效制作', '商业广告', '电影后期', '社交媒体'],
+    bestFor: '需要精细控制和专业编辑功能的视频创作者',
+    tags: { imageGen: 4, videoGen: 4, audioGen: 3, easeUse: 4, chinese: 2, cost: 3 },
+    mediaType: '视频 > 图像'
+  },
+  {
+    id: 'midjourney', name: 'Midjourney V7', vendor: 'Midjourney (独立)', region: 'international',
+    category: '图像生成', type: 'creative',
+    description: 'AI 图像生成美学标杆，V7 重构架构，艺术品质无出其右',
+    pricing: '基础 $10/月, 标准 $30/月, Pro $60/月, Mega $120/月',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '单图生成', maxOutput: '高清',
+    strengths: ['美学最佳', 'Draft Mode', '个人化配置', '情绪板', '5-21秒视频'],
+    useCases: ['概念设计', '艺术创作', '广告视觉', '建筑设计', '品牌视觉'],
+    bestFor: '追求最高美学品质的艺术/设计/创意专业人士',
+    tags: { imageGen: 5, videoGen: 3, audioGen: 1, easeUse: 4, chinese: 2, cost: 3 },
+    mediaType: '图像 > 视频'
+  },
+  {
+    id: 'pika', name: 'Pika 2.5', vendor: 'Pika Labs (美国)', region: 'international',
+    category: '视频生成', type: 'creative',
+    description: '社交视频创作利器，以丰富的创意特效库(Pikaffects)著称',
+    pricing: '免费 (80积分)\n标准 $10/月, Pro $35/月, Fancy $95/月',
+    inputPrice: null, outputPrice: null,
+    contextWindow: '10秒/次 (25秒扩展)', maxOutput: '1080p',
+    strengths: ['Pikaffects特效', '社交友好', '快速生成', '场景编辑', '性价比'],
+    useCases: ['社交媒体短视频', 'TikTok/Reels', '创意特效', '快速原型', 'A/B测试'],
+    bestFor: '社交媒体创作者的快速创意视频工具',
+    tags: { imageGen: 3, videoGen: 4, audioGen: 2, easeUse: 5, chinese: 3, cost: 4 },
+    mediaType: '视频'
+  }
+];
+
+const ALL_MODELS = [...LLM_MODELS, ...CREATIVE_MODELS];
+
+const USE_CASES = [
+  { id: 'coding', label: '编程开发', type: 'llm' },
+  { id: 'reasoning', label: '深度推理', type: 'llm' },
+  { id: 'writing', label: '内容创作', type: 'llm' },
+  { id: 'long-context', label: '长文档分析', type: 'llm' },
+  { id: 'daily', label: '日常助手', type: 'llm' },
+  { id: 'enterprise', label: '企业部署', type: 'llm' },
+  { id: 'multimodal', label: '多模态', type: 'llm' }
+];
+
+const USE_CASE_MAP = {
+  'coding': ['gpt-5', 'claude-opus', 'claude-sonnet', 'deepseek-v4', 'qwen', 'glm', 'gemini-31'],
+  'reasoning': ['gpt-5', 'deepseek-r1', 'kimi', 'claude-opus', 'gemini-31'],
+  'writing': ['gpt-5', 'gpt-53', 'claude-sonnet', 'qwen', 'ernie', 'doubao'],
+  'long-context': ['claude-opus', 'claude-sonnet', 'gemini-pro', 'gemini-31', 'deepseek-v4', 'kimi', 'llama4'],
+  'daily': ['gpt-53', 'claude-sonnet', 'doubao', 'gemini-pro', 'qwen'],
+  'enterprise': ['claude-opus', 'glm', 'deepseek-v4', 'qwen', 'mistral', 'llama4', 'ernie'],
+  'multimodal': ['gpt-5', 'gemini-pro', 'gemini-31', 'qwen', 'doubao', 'llama4']
+};
+
+function StarRating({ rating, max = 5 }) {
+  return <span className="star text-xs tracking-wider">
+    {[1,2,3,4,5].map(i => (
+      <span key={i}>{i <= rating ? '★' : '☆'}</span>
+    ))}
+  </span>;
+}
+
+function RatingBar({ rating, max = 5 }) {
+  const pct = (rating / max) * 100;
+  return (
+    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+      <div className="h-full rounded-full transition-all duration-300" style={{
+        width: `${pct}%`,
+        background: rating >= 4 ? '#4f46e5' : rating >= 3 ? '#f59e0b' : '#9ca3af'
+      }}></div>
+    </div>
+  );
+}
+
+function ModelCard({ model, isSelected, onToggleSelect, onViewDetail }) {
+  const regionLabel = model.region === 'international' ? '海外' : '国产';
+  const regionCls = model.region === 'international' ? 'badge-international' : 'badge-chinese';
+
+  const tagColor = (v) => {
+    if (v >= 5) return 'tag-blue';
+    if (v >= 4) return 'tag-green';
+    if (v >= 3) return 'tag-amber';
+    return 'tag-red';
+  };
+
+  const dimLabels = { reasoning: '推理', coding: '代码', creative: '创意', chinese: '中文', longContext: '长文', cost: '性价比',
+    imageGen: '图像', videoGen: '视频', audioGen: '音频', easeUse: '易用' };
+
+  const topDims = model.type === 'llm'
+    ? Object.entries(model.tags).slice(0, 3)
+    : [['videoGen', model.tags.videoGen], ['imageGen', model.tags.imageGen], ['easeUse', model.tags.easeUse]];
+
+  return (
+    <div className={`card-hover bg-white rounded-xl border ${isSelected ? 'selected-ring border-indigo-200' : 'border-gray-100'} p-4 animate-in relative`}>
+      <button onClick={() => onToggleSelect(model.id)}
+        className={`compare-btn absolute top-3 right-3 w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-bold ${isSelected ? 'active' : 'border-gray-300 text-gray-300 hover:border-indigo-400 hover:text-indigo-400'}`}
+        title={isSelected ? '取消选择' : '加入对比'}>
+        {isSelected ? '✓' : '+'}
+      </button>
+
+      {/* Header */}
+      <div className="flex items-start gap-3 mb-2.5 pr-7">
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0"
+          style={{ background: model.region === 'international' ? '#eef2ff' : '#fef3e2', color: model.region === 'international' ? '#4f46e5' : '#d97706' }}>
+          {model.vendor.charAt(0)}
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-semibold text-[14px] leading-tight truncate">{model.name}</h3>
+          <p className="text-[11px] text-gray-500 mt-0.5">{model.vendor}</p>
+        </div>
+      </div>
+
+      {/* Badges */}
+      <div className="flex flex-wrap gap-1 mb-2.5">
+        <span className={`tag ${regionCls}`}>{regionLabel}</span>
+        <span className="tag tag-purple text-[10px]">{model.category}</span>
+        {model.discontinued && <span className="tag tag-red text-[10px]">即将停服</span>}
+      </div>
+
+      {/* Description */}
+      <p className="text-[12px] text-gray-600 leading-relaxed mb-2.5 line-clamp-2">{model.description}</p>
+
+      {/* Best for */}
+      <div className="bg-gray-50 rounded-lg p-2 mb-2.5">
+        <p className="text-[11px] text-gray-500 leading-relaxed">
+          <span className="font-medium text-gray-700">最适配：</span>{model.bestFor}
+        </p>
+      </div>
+
+      {/* Strengths */}
+      <div className="flex flex-wrap gap-1 mb-2.5">
+        {model.strengths.slice(0, 4).map(s => (
+          <span key={s} className="tag tag-gray text-[9px] leading-4">{s}</span>
+        ))}
+      </div>
+
+      {/* Rating bars */}
+      <div className="space-y-1 mb-2.5">
+        {topDims.map(([k, v]) => (
+          <div key={k} className="flex items-center gap-2">
+            <span className="text-[10px] text-gray-400 w-6 text-right shrink-0">{dimLabels[k] || k}</span>
+            <RatingBar rating={v} />
+            <span className="text-[10px] text-gray-400 w-3 shrink-0">{v}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Pricing bar for LLM */}
+      {model.type === 'llm' && (
+        <div className="flex items-center justify-between text-[10px] text-gray-500 border-t border-gray-100 pt-2">
+          <span className="font-medium price-cell">输入 ${model.inputPrice.toFixed(2)}</span>
+          <span className="text-gray-300">|</span>
+          <span className="font-medium price-cell">输出 ${model.outputPrice.toFixed(2)}</span>
+          <span className="text-gray-300">|</span>
+          <span className="font-medium">{model.contextWindow}</span>
+        </div>
+      )}
+      {model.type === 'creative' && (
+        <div className="flex items-center justify-between text-[10px] text-gray-500 border-t border-gray-100 pt-2">
+          <span className="text-[10px] tag tag-pink">{model.mediaType}</span>
+          <span className="text-gray-300">|</span>
+          <span className="font-medium">{model.contextWindow}</span>
+        </div>
+      )}
+
+      <button onClick={() => onViewDetail(model)}
+        className="btn w-full mt-2 py-1.5 rounded-lg text-[11px] font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100">
+        查看详情
+      </button>
+    </div>
+  );
+}
+
+function DetailModal({ model, onClose }) {
+  if (!model) return null;
+
+  const regionLabel = model.region === 'international' ? '海外' : '国产';
+  const dimLabels = model.type === 'llm'
+    ? { reasoning: '推理能力', coding: '代码能力', creative: '创意写作', chinese: '中文理解', longContext: '长文本处理', cost: '性价比' }
+    : { imageGen: '图像生成', videoGen: '视频生成', audioGen: '音频生成', easeUse: '易用性', chinese: '中文支持', cost: '性价比' };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
+      <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 animate-in" onClick={e => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-lg">&times;</button>
+
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold shrink-0"
+            style={{ background: model.region === 'international' ? '#eef2ff' : '#fef3e2', color: model.region === 'international' ? '#4f46e5' : '#d97706' }}>
+            {model.vendor.charAt(0)}
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">{model.name}</h2>
+            <p className="text-sm text-gray-500">{model.vendor} · {regionLabel} · {model.category}</p>
+            {model.discontinued && <span className="tag tag-red text-[10px] mt-1 inline-block">⚠️ 将于 2026年9月 停服</span>}
+          </div>
+        </div>
+
+        <p className="text-sm text-gray-600 leading-relaxed mb-4">{model.description}</p>
+
+        {/* Rating */}
+        <div className="bg-gray-50 rounded-xl p-4 mb-4">
+          <h4 className="text-xs font-semibold text-gray-700 mb-3 uppercase tracking-wider">能力评分</h4>
+          <div className="space-y-2.5">
+            {Object.entries(model.tags).map(([key, val]) => (
+              <div key={key} className="flex items-center gap-3">
+                <span className="text-xs text-gray-600 w-16 shrink-0">{dimLabels[key] || key}</span>
+                <div className="flex-1"><RatingBar rating={val} /></div>
+                <span className="text-xs text-gray-400 w-4">{val}/5</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Details grid */}
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          {model.type === 'llm' ? (
+            <>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">上下文窗口</p>
+                <p className="text-sm font-semibold mt-0.5">{model.contextWindow}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">最大输出</p>
+                <p className="text-sm font-semibold mt-0.5">{model.maxOutput}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">输入价格</p>
+                <p className="text-sm font-semibold mt-0.5">${model.inputPrice.toFixed(2)} / M</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">输出价格</p>
+                <p className="text-sm font-semibold mt-0.5">${model.outputPrice.toFixed(2)} / M</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">生成类型</p>
+                <p className="text-sm font-semibold mt-0.5">{model.mediaType}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">最大时长/尺寸</p>
+                <p className="text-sm font-semibold mt-0.5">{model.contextWindow}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">最高画质</p>
+                <p className="text-sm font-semibold mt-0.5">{model.maxOutput}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-[10px] text-gray-400 uppercase">国产/海外</p>
+                <p className="text-sm font-semibold mt-0.5">{regionLabel}</p>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Strengths */}
+        <div className="mb-4">
+          <h4 className="text-xs font-semibold text-gray-700 mb-2">核心优势</h4>
+          <div className="flex flex-wrap gap-1.5">
+            {model.strengths.map(s => (
+              <span key={s} className="tag tag-green">{s}</span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mb-2">
+          <h4 className="text-xs font-semibold text-gray-700 mb-2">推荐场景</h4>
+          <p className="text-sm text-gray-600 leading-relaxed">{model.bestFor}</p>
+        </div>
+
+        {model.pricing && (
+          <div className="mt-4 pt-3 border-t border-gray-100">
+            <h4 className="text-xs font-semibold text-gray-700 mb-1.5">定价详情</h4>
+            <p className="text-xs text-gray-500 whitespace-pre-line leading-relaxed">{model.pricing}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CompareTable({ models, onRemove }) {
+  if (models.length === 0) return null;
+
+  const isMixed = models.some(m => m.type === 'llm') && models.some(m => m.type === 'creative');
+  const dims = models[0].type === 'llm'
+    ? [
+      { key: 'vendor', label: '厂商' },
+      { key: 'category', label: '类型' },
+      { key: 'inputPrice', label: '输入价格 (/M)', fmt: v => v != null ? `$${v.toFixed(2)}` : '-' },
+      { key: 'outputPrice', label: '输出价格 (/M)', fmt: v => v != null ? `$${v.toFixed(2)}` : '-' },
+      { key: 'contextWindow', label: '上下文' },
+      { key: 'strengths', label: '核心优势', fmt: v => v.slice(0, 3).join('、') },
+      { key: 'bestFor', label: '最适配场景' },
+    ]
+    : [
+      { key: 'vendor', label: '厂商' },
+      { key: 'mediaType', label: '创作类型' },
+      { key: 'contextWindow', label: '生成时长/尺寸' },
+      { key: 'maxOutput', label: '最高画质' },
+      { key: 'strengths', label: '核心优势', fmt: v => v.slice(0, 3).join('、') },
+      { key: 'bestFor', label: '最适配场景' },
+    ];
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-lg p-5 animate-in">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-semibold text-base">模型对比 ({models.length} 款){isMixed && <span className="text-xs font-normal text-amber-600 ml-2">⚠️ 混合类型对比仅供参考</span>}</h3>
+        <button onClick={() => onRemove('all')} className="text-xs text-red-500 hover:text-red-600 font-medium">清空对比</button>
+      </div>
+      <div className="overflow-x-auto" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-gray-200">
+              <th className="text-left py-2 pr-3 font-medium text-gray-500 sticky top-0 bg-white">维度</th>
+              {models.map(m => (
+                <th key={m.id} className="text-left py-2 px-2 font-medium text-gray-700 sticky top-0 bg-white whitespace-nowrap">
+                  <div className="flex items-center gap-1">
+                    <span>{m.name}</span>
+                    <button onClick={() => onRemove(m.id)} className="text-gray-300 hover:text-red-400 ml-1">&times;</button>
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {dims.map(d => (
+              <tr key={d.key} className="border-b border-gray-50">
+                <td className="py-2 pr-3 text-gray-500 font-medium whitespace-nowrap">{d.label}</td>
+                {models.map(m => (
+                  <td key={m.id} className="py-2 px-2 text-gray-700">
+                    {d.fmt ? d.fmt(m[d.key]) : (m[d.key] || '-')}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {/* Tags row */}
+            <tr>
+              <td className="py-2 pr-3 text-gray-500 font-medium whitespace-nowrap align-top">能力评分</td>
+              {models.map(m => {
+                const labels = m.type === 'llm'
+                  ? { reasoning: '推理', coding: '代码', creative: '创意' }
+                  : { videoGen: '视频', imageGen: '图像', easeUse: '易用' };
+                const dims3 = Object.entries(labels).slice(0, 3);
+                return (
+                  <td key={m.id} className="py-2 px-2">
+                    {dims3.map(([k, lbl]) => (
+                      <div key={k} className="flex items-center gap-1.5 mb-1">
+                        <span className="text-gray-400 w-6 text-[10px]">{lbl}</span>
+                        <RatingBar rating={m.tags[k] || 3} />
+                      </div>
+                    ))}
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeTab, setActiveTab] = useState('llm');
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [regionFilter, setRegionFilter] = useState('all');
+  const [useCaseFilter, setUseCaseFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [detailModel, setDetailModel] = useState(null);
+  const [showCompare, setShowCompare] = useState(false);
+
+  const displayedModels = activeTab === 'llm' ? LLM_MODELS : CREATIVE_MODELS;
+
+  const filteredModels = useMemo(() => {
+    let list = [...displayedModels];
+    if (regionFilter !== 'all') list = list.filter(m => m.region === regionFilter);
+    if (activeTab === 'llm' && useCaseFilter !== 'all') {
+      const ids = USE_CASE_MAP[useCaseFilter] || [];
+      list = list.filter(m => ids.includes(m.id));
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(m => m.name.toLowerCase().includes(q) || m.vendor.toLowerCase().includes(q) || m.description.toLowerCase().includes(q));
+    }
+    return list;
+  }, [displayedModels, regionFilter, useCaseFilter, searchQuery, activeTab]);
+
+  const toggleSelect = useCallback((id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < 4) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const removeFromCompare = useCallback((id) => {
+    if (id === 'all') { setSelectedIds(new Set()); setShowCompare(false); }
+    else {
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        if (next.size === 0) setShowCompare(false);
+        return next;
+      });
+    }
+  }, []);
+
+  const selectedModels = useMemo(() => ALL_MODELS.filter(m => selectedIds.has(m.id)), [selectedIds]);
+
+  const stats = useMemo(() => ({
+    total: ALL_MODELS.length,
+    llm: LLM_MODELS.length,
+    creative: CREATIVE_MODELS.length,
+    intl: ALL_MODELS.filter(m => m.region === 'international').length,
+    cn: ALL_MODELS.filter(m => m.region === 'chinese').length,
+  }), []);
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setRegionFilter('all');
+    setUseCaseFilter('all');
+    setSearchQuery('');
+    setSelectedIds(new Set());
+    setShowCompare(false);
+  };
+
+  return (
+    <div className="min-h-screen pb-12">
+      {/* Header */}
+      <header className="glass sticky top-0 z-40 border-b border-gray-200/60">
+        <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold">
+                <span className="gradient-text">AI 大模型</span> 选型指南
+              </h1>
+              <p className="text-[12px] text-gray-500 mt-0.5">2026 年 5 月 · 共 {stats.total} 款</p>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-gray-500">
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500"></span>海外 {stats.intl}</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500"></span>国产 {stats.cn}</span>
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex gap-4 border-b border-gray-200 mb-3">
+            <button onClick={() => handleTabChange('llm')}
+              className={`tab-btn pb-2 text-sm font-medium flex items-center gap-1.5 border-b-2 transition-colors ${activeTab === 'llm' ? 'active text-indigo-600 border-indigo-500' : 'text-gray-500 border-transparent hover:text-gray-700'}`}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+              对话 & 语言模型 <span className="text-[10px] text-gray-400 font-normal">({stats.llm})</span>
+            </button>
+            <button onClick={() => handleTabChange('creative')}
+              className={`tab-btn pb-2 text-sm font-medium flex items-center gap-1.5 border-b-2 transition-colors ${activeTab === 'creative' ? 'active text-indigo-600 border-indigo-500' : 'text-gray-500 border-transparent hover:text-gray-700'}`}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4V22M17 4V22M3 16H21M3 8H21"/></svg>
+              AI 创意生成工具 <span className="text-[10px] text-gray-400 font-normal">({stats.creative})</span>
+            </button>
+          </div>
+
+          {/* Filters */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[160px] max-w-xs">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" placeholder="搜索模型名称或厂商..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 bg-white/80" />
+              </div>
+              <div className="flex rounded-lg border border-gray-200 overflow-hidden bg-white/80 text-xs font-medium">
+                {['all', 'international', 'chinese'].map(r => (
+                  <button key={r} onClick={() => setRegionFilter(r)}
+                    className={`px-3 py-1.5 transition-colors ${regionFilter === r ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
+                    {{ all: '全部', international: '海外', chinese: '国产' }[r]}
+                  </button>
+                ))}
+              </div>
+              {selectedIds.size > 0 && (
+                <button onClick={() => setShowCompare(true)}
+                  className="btn px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500 text-white hover:bg-indigo-600 shadow-sm">
+                  对比 ({selectedIds.size})
+                </button>
+              )}
+            </div>
+
+            {/* Use case tags (only for LLM tab) */}
+            {activeTab === 'llm' && (
+              <div className="flex flex-wrap gap-1.5">
+                {USE_CASES.map(uc => (
+                  <button key={uc.id} onClick={() => setUseCaseFilter(prev => prev === uc.id ? 'all' : uc.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border ${useCaseFilter === uc.id ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-white/60 text-gray-500 border-gray-200 hover:border-indigo-200 hover:text-indigo-600'}`}>
+                    {uc.label}
+                  </button>
+                ))}
+                {useCaseFilter !== 'all' && (
+                  <button onClick={() => setUseCaseFilter('all')} className="text-[11px] text-gray-400 hover:text-gray-600 px-1">清除</button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4">
+        <p className="text-xs text-gray-400 mt-4 mb-3">
+          共 {filteredModels.length} 个{activeTab === 'llm' ? '语言' : '创意'}模型
+          {filteredModels.length !== displayedModels.length && <span>（已筛选）</span>}
+        </p>
+
+        {filteredModels.length === 0 ? (
+          <div className="empty-state">
+            <svg className="w-14 h-14 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <p className="text-sm font-medium">没有匹配的模型</p>
+            <p className="text-xs mt-1">尝试调整筛选条件或搜索关键词</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {filteredModels.map(model => (
+              <ModelCard key={model.id} model={model} isSelected={selectedIds.has(model.id)} onToggleSelect={toggleSelect} onViewDetail={setDetailModel} />
+            ))}
+          </div>
+        )}
+
+        {showCompare && selectedModels.length > 0 && (
+          <div className="mt-6"><CompareTable models={selectedModels} onRemove={removeFromCompare} /></div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-gray-200">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-gray-400">
+            <span>💡 点击 + 选择最多 4 款模型对比</span>
+            <span>🏷️ 点击场景标签快速筛选</span>
+            <span>🔍 支持按名称或厂商搜索</span>
+            {activeTab === 'creative' && <span>🎬 覆盖图像、视频、音频、全流程创作工具</span>}
+          </div>
+        </div>
+      </main>
+
+      {detailModel && <DetailModal model={detailModel} onClose={() => setDetailModel(null)} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
